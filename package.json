@@ -1,0 +1,14 @@
+{
+  "name": "celld-test",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node control/server.mjs",
+    "test": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1042.0"
+  }
+}

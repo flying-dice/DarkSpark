@@ -1,6 +1,6 @@
-# Darkflare
+# celld-test
 
-Darkflare runs independently deployed Worker apps on three shared celld nodes. The API manages app tokens, drafts, named resources, revisions, and rollback. The same operations are available to agents through MCP. Each Worker loads on demand into a V8 isolate on the peer serving the request. Idle apps use no dedicated container.
+celld-test runs independently deployed Worker apps on three shared celld nodes. The API manages app tokens, drafts, named resources, revisions, and rollback. The same operations are available to agents through MCP. Each Worker loads on demand into a V8 isolate on the peer serving the request. Idle apps use no dedicated container.
 
 ## Start
 
@@ -72,7 +72,7 @@ A deployment updates the app's active bundle. The router and other apps keep run
 Connect using Streamable HTTP at `http://127.0.0.1:3000/mcp` with a Bearer token. Use the fleet token for provisioning and a scoped app token for day-to-day agent work.
 
 ```toml
-[mcp_servers.darkflare]
+[mcp_servers.celld-test]
 url = "http://127.0.0.1:3000/mcp"
 bearer_token_env_var = "CELLD_APP_TOKEN"
 ```
@@ -113,4 +113,3 @@ npm test -- --failover
 ```
 
 The test exercises the deployment API, MCP, separate app storage, and SQLite writes from all three peers. Background verification waits for a live cron tick. The failover option kills and restarts one peer in the local test fleet.
-# celld-test

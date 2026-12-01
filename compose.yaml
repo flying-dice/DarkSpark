@@ -1,0 +1,113 @@
+name: celld-test
+
+x-storage: &storage
+  CELLD_BUCKET: s3://celld-local
+  S3_ENDPOINT: http://bucket:9000
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: "${CELLD_S3_USER:-celld-local}"
+  AWS_SECRET_ACCESS_KEY: "${CELLD_S3_PASSWORD:-celld-local-dev-only}"
+  NO_PROXY: localhost,127.0.0.1,bucket,node-a,node-b,node-c,control
+  no_proxy: localhost,127.0.0.1,bucket,node-a,node-b,node-c,control
+
+x-node-env: &node-env
+  <<: *storage
+  CELLD_ADDR: 0.0.0.0:8787
+  CELLD_INTERNAL_ADDR: 0.0.0.0:8788
+  CELLD_WATCH: /var/lib/celld
+  CELLD_DEPLOY_POLL_S: "2"
+  CELLD_TOKIO_THREADS: "2"
+  CELLD_DURABILITY: bucket
+  CELLD_MAX_RSS_MB: "${CELLD_MAX_RSS_MB:-3072}"
+  CELLD_READY_FLEET_GATE_MS: "${CELLD_READY_FLEET_GATE_MS:-0}"
+
+x-node: &node
+  image: ghcr.io/denoland/celld:0.6.3@sha256:22bca1b40a9e4c434cc149d8913d7eaafa9792961a8c05f9fecf921d416216dc
+  init: true
+  restart: unless-stopped
+  cpus: 2
+  mem_limit: "${CELLD_NODE_MEMORY:-3g}"
+  stop_grace_period: 45s
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  networks: [fleet]
+  healthcheck:
+    test:
+      - CMD
+      - bash
+      - -ec
+      - >-
+        exec 3<>/dev/tcp/127.0.0.1/8787;
+        printf 'GET /.well-known/celld/health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3;
+        read -r proto code rest <&3;
+        test "$$code" = 200
+    interval: 3s
+    timeout: 2s
+    start_period: 15s
+    retries: 10
+  depends_on:
+    control:
+      condition: service_healthy
+
+services:
+  bucket:
+    image: bitnamilegacy/minio:2025.7.23-debian-12-r5@sha256:6dabb4a2088c9a79908de3bc05f4586c23ad2182c8908e7e3acbf61c1467fb20
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: "${CELLD_S3_USER:-celld-local}"
+      MINIO_ROOT_PASSWORD: "${CELLD_S3_PASSWORD:-celld-local-dev-only}"
+    volumes: [bucket-data:/bitnami/minio/data]
+    networks: [fleet]
+
+  control:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      <<: *storage
+      CONTROL_TOKEN: "${CONTROL_TOKEN:-}"
+      APP_HOST_SUFFIX: "${APP_HOST_SUFFIX:-localhost}"
+      STATE_DIR: /data
+    ports:
+      - "${CONTROL_BIND:-127.0.0.1}:${CONTROL_PORT:-3000}:3000"
+      - "${WORKER_BIND:-127.0.0.1}:${WORKER_PORT:-8787}:8787"
+    volumes: [control-data:/data]
+    networks: [ingress, fleet]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 2s
+      start_period: 30s
+      retries: 10
+
+  node-a:
+    <<: *node
+    environment:
+      <<: *node-env
+      CELLD_ADVERTISE: node-a:8788
+    volumes: [node-a-data:/var/lib/celld]
+
+  node-b:
+    <<: *node
+    environment:
+      <<: *node-env
+      CELLD_ADVERTISE: node-b:8788
+    volumes: [node-b-data:/var/lib/celld]
+
+  node-c:
+    <<: *node
+    environment:
+      <<: *node-env
+      CELLD_ADVERTISE: node-c:8788
+    volumes: [node-c-data:/var/lib/celld]
+
+networks:
+  ingress: {}
+  fleet:
+    internal: true
+
+volumes:
+  bucket-data: {}
+  control-data: {}
+  node-a-data: {}
+  node-b-data: {}
+  node-c-data: {}
