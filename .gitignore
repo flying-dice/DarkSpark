@@ -1,3 +1,5 @@
 node_modules/
+.celld-local/
 .env
 .env.*
+.playwright-mcp/

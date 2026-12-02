@@ -1,0 +1,45 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "assets-site",
+    "description": "Static assets from public/ plus an API and a SPA fallback via ASSETS.",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "Time": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "now"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "paths": {
+    "/api/time": {
+      "get": {
+        "operationId": "getTime",
+        "summary": "Server time",
+        "responses": {
+          "200": {
+            "description": "Current time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Time"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "@darkspark-examples/sqlite-notes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SQLite: a notes API on a named database with prepared statements.",
+  "scripts": {
+    "deploy": "bun ../../scripts/deploy.ts .",
+    "build": "bun ../../scripts/deploy.ts . --build",
+    "spec": "bun ../../scripts/spec.ts .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "hono": "^4.13.23",
+    "hono-openapi": "^1.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@darkspark/runtime": "workspace:*",
+    "typescript": "^7"
+  },
+  "darkspark": {
+    "app": "sqlite-notes",
+    "resources": {
+      "NOTES": "sqlite"
+    },
+    "specs": [
+      {
+        "name": "api",
+        "file": "openapi.json"
+      }
+    ]
+  }
+}

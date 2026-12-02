@@ -1,0 +1,17 @@
+{
+  "name": "@darkspark-examples/live-chat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WebSockets on a Durable Object with the hibernation API, plus a streamed (server-sent events) response.",
+  "scripts": {
+    "deploy": "bun ../../scripts/deploy.ts .",
+    "build": "bun ../../scripts/deploy.ts . --build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@darkspark/runtime": "workspace:*",
+    "typescript": "^7"
+  },
+  "darkspark": { "app": "live-chat" }
+}

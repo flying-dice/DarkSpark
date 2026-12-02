@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live chat</title>
+<style>body{font:15px system-ui;margin:2rem auto;max-width:36rem}#log{border:1px solid #ccc;border-radius:8px;height:16rem;overflow:auto;padding:.5rem}form{display:flex;gap:.5rem;margin-top:.5rem}input{flex:1}</style>
+<h1>Live chat</h1>
+<div id="log"></div>
+<form id="form"><input id="text" placeholder="Say something" autocomplete="off"><button>Send</button></form>
+<script>
+  const log = document.getElementById("log");
+  const base = location.pathname.replace(/\/?(index\.html)?$/, "");
+  const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${base}/rooms/lobby`);
+  socket.onmessage = (event) => {
+    const { text, system } = JSON.parse(event.data);
+    const line = document.createElement("div");
+    line.textContent = system ? `· ${system}` : text;
+    log.append(line);
+    log.scrollTop = log.scrollHeight;
+  };
+  document.getElementById("form").onsubmit = (event) => {
+    event.preventDefault();
+    const input = document.getElementById("text");
+    if (input.value) socket.send(input.value);
+    input.value = "";
+  };
+</script>

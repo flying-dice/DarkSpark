@@ -1,0 +1,40 @@
+{
+  "name": "@darkspark-examples/ipad-notes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A Framework7 iPad Notes app: static UI from public/, notes API on SQLite.",
+  "scripts": {
+    "deploy": "bun ../../scripts/deploy.ts .",
+    "build": "bun ../../scripts/deploy.ts . --build",
+    "spec": "bun ../../scripts/spec.ts .",
+    "typecheck": "tsc --noEmit",
+    "prototype": "design/prototype/shots.sh",
+    "reference": "bun design/reference.ts",
+    "screens": "bun design/capture.ts",
+    "compare": "bun design/compare.ts",
+    "design": "bun run reference && bun run screens && bun run compare"
+  },
+  "dependencies": {
+    "hono": "^4.13.23",
+    "hono-openapi": "^1.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@darkspark/runtime": "workspace:*",
+    "typescript": "^7",
+    "playwright-core": "^1.59.1"
+  },
+  "darkspark": {
+    "app": "ipad-notes",
+    "resources": {
+      "NOTES": "sqlite"
+    },
+    "specs": [
+      {
+        "name": "api",
+        "file": "openapi.json"
+      }
+    ]
+  }
+}

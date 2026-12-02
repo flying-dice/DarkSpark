@@ -1,0 +1,26 @@
+{
+  "name": "@darkspark-examples/cloudflare-apis",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare-style Workflows (step.do, sleep, waitForEvent), named queues with a dead-letter queue, Durable Object namespaces, and Dynamic Workers.",
+  "scripts": {
+    "deploy": "bun ../../scripts/deploy.ts .",
+    "build": "bun ../../scripts/deploy.ts . --build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@darkspark/runtime": "workspace:*",
+    "typescript": "^7"
+  },
+  "darkspark": {
+    "app": "cloudflare-apis",
+    "durableObjects": { "COUNTERS": "Counter" },
+    "workflows": { "ORDERS": "OrderWorkflow" },
+    "queues": {
+      "producers": { "JOBS": "jobs" },
+      "consumers": { "jobs": { "maxRetries": 1, "deadLetterQueue": "jobs-dead" }, "jobs-dead": {} }
+    },
+    "loaders": ["LOADER"]
+  }
+}

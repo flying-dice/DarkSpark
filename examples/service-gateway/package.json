@@ -1,0 +1,34 @@
+{
+  "name": "@darkspark-examples/service-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Service bindings: call another app (hello) from this one.",
+  "scripts": {
+    "deploy": "bun ../../scripts/deploy.ts .",
+    "build": "bun ../../scripts/deploy.ts . --build",
+    "spec": "bun ../../scripts/spec.ts .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "hono": "^4.13.23",
+    "hono-openapi": "^1.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@darkspark/runtime": "workspace:*",
+    "typescript": "^7"
+  },
+  "darkspark": {
+    "app": "service-gateway",
+    "services": {
+      "GREETER": "hello"
+    },
+    "specs": [
+      {
+        "name": "api",
+        "file": "openapi.json"
+      }
+    ]
+  }
+}

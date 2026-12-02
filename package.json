@@ -1,14 +1,22 @@
 {
-  "name": "celld-test",
+  "name": "darkspark",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "workspaces": [
+    "apps/*",
+    "examples/*"
+  ],
   "scripts": {
-    "start": "node control/server.mjs",
-    "test": "node scripts/verify.mjs"
-  },
-  "dependencies": {
-    "@aws-sdk/client-s3": "3.1042.0"
+    "dev": "bun scripts/dev.mjs",
+    "dev:web": "bun run --filter @darkspark/web dev",
+    "start": "bun run --filter @darkspark/web start",
+    "build:web": "bun run --filter @darkspark/web build",
+    "schema": "bun run --filter @darkspark/web orval",
+    "typecheck": "bun run --filter '*' typecheck",
+    "test": "bun scripts/verify.mjs",
+    "deploy": "bun scripts/deploy.ts",
+    "spec": "bun scripts/spec.ts",
+    "test:platform": "bun scripts/verify-platform.mjs"
   }
 }

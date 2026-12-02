@@ -1,4 +1,4 @@
-name: celld-test
+name: darkspark
 
 x-storage: &storage
   CELLD_BUCKET: s3://celld-local
@@ -64,7 +64,6 @@ services:
     restart: unless-stopped
     environment:
       <<: *storage
-      CONTROL_TOKEN: "${CONTROL_TOKEN:-}"
       APP_HOST_SUFFIX: "${APP_HOST_SUFFIX:-localhost}"
       STATE_DIR: /data
     ports:
@@ -73,7 +72,7 @@ services:
     volumes: [control-data:/data]
     networks: [ingress, fleet]
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
       interval: 3s
       timeout: 2s
       start_period: 30s

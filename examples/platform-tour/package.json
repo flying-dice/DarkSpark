@@ -1,0 +1,21 @@
+{
+  "name": "@darkspark-examples/platform-tour",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Variables, secrets, KV list/TTL/metadata, D1 batch, and R2 list/head in one Worker.",
+  "scripts": {
+    "deploy": "bun ../../scripts/deploy.ts .",
+    "build": "bun ../../scripts/deploy.ts . --build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@darkspark/runtime": "workspace:*",
+    "typescript": "^7"
+  },
+  "darkspark": {
+    "app": "platform-tour",
+    "resources": { "CACHE": "kv", "LEDGER": "sqlite" },
+    "vars": { "GREETING": "hello from a variable" }
+  }
+}

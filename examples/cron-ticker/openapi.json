@@ -1,0 +1,53 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "cron-ticker",
+    "description": "Cron: a scheduled handler that runs every minute.",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "Ticks": {
+        "type": "object",
+        "properties": {
+          "ticks": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "last": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ticks",
+          "last"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "getTicks",
+        "summary": "How many times the schedule has fired",
+        "responses": {
+          "200": {
+            "description": "Tick count and the last scheduled time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ticks"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

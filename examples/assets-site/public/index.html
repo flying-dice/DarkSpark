@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>celld assets</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <h1>Served from <code>public/</code></h1>
+    <p>Server time: <strong id="time">…</strong></p>
+    <script>
+      const base = location.pathname.replace(/[^/]*$/, "");
+      fetch(base + "api/time").then((r) => r.json()).then(({ now }) => {
+        document.getElementById("time").textContent = now;
+      });
+    </script>
+  </body>
+</html>

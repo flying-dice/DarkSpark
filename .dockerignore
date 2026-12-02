@@ -1,4 +1,7 @@
 node_modules
+**/node_modules
+**/dist
+.celld-local
 .git
 .env
 .env.*

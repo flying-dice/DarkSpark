@@ -1,0 +1,20 @@
+{
+  "name": "@darkspark/runtime",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Router Worker deployed to celld, bundled into a single file.",
+  "exports": {
+    "./build": "./build.ts",
+    "./cron": "./src/cron.ts",
+    "./sdk": "./src/sdk.ts"
+  },
+  "scripts": {
+    "build": "bun build.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^7"
+  }
+}

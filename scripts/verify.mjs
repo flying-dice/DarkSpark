@@ -6,14 +6,13 @@ import { setTimeout as delay } from "node:timers/promises";
 const apiURL = process.env.API_URL ?? "http://127.0.0.1:3000";
 const ingressURL = process.env.WORKER_URL ?? "http://127.0.0.1:8787";
 const compose = (...args) => execFileSync("docker", ["compose", ...args], { encoding: "utf8" }).trim();
-const fleetToken = process.env.CELLD_TOKEN ?? (process.env.CONTROL_TOKEN || compose("exec", "-T", "control", "cat", "/data/token"));
 const peers = ["node-a", "node-b", "node-c"];
 const suffix = randomBytes(4).toString("hex");
 
-async function call(path, { token = fleetToken, method = "GET", data, status = 200 } = {}) {
+async function call(path, { method = "GET", data, status = 200 } = {}) {
   const response = await fetch(apiURL + path, {
     method,
-    headers: { authorization: `Bearer ${token}`, ...(data ? { "content-type": "application/json" } : {}) },
+    headers: data ? { "content-type": "application/json" } : undefined,
     body: data ? JSON.stringify(data) : undefined, signal: AbortSignal.timeout(25_000),
   });
   const actual = await response.json();
@@ -38,9 +37,9 @@ async function wait(check, name, timeout = 45_000) {
 
 const provision = (name) => call("/api/apps", { method: "POST", data: { name }, status: 201 });
 const endpoint = (app) => `/api/apps/${app.name}/deployments`;
-const publish = (app, data) => call(endpoint(app), { method: "POST", token: app.token, data, status: 201 });
+const publish = (app, data) => call(endpoint(app), { method: "POST", data, status: 201 });
 const invoke = (app, node, path = "/") => call("/api/invoke", {
-  method: "POST", token: app.token, data: { path: `/apps/${app.name}${path}`, node },
+  method: "POST", data: { path: `/apps/${app.name}${path}`, node },
 });
 
 async function result(app, node, path) {
@@ -49,7 +48,6 @@ async function result(app, node, path) {
   return JSON.parse(reply.body);
 }
 
-await call("/api/apps", { token: "invalid", status: 401 });
 await wait(async () => {
   const fleet = await call("/api/fleet");
   return fleet.active && peers.every((name) =>
@@ -57,34 +55,38 @@ await wait(async () => {
 }, "all three nodes serving one router version");
 
 const pricing = await provision(`pricing-${suffix}`);
-const state = await provision(`storage-${suffix}`);
+assert.deepEqual(pricing, { name: `pricing-${suffix}` });
+assert((await call("/api/apps")).apps.some(({ name }) => name === pricing.name));
+await call("/api/invoke", { method: "POST", data: { path: "/nest/../__fleet-storage", method: "POST" }, status: 404 });
+assert.equal((await fetch(`${ingressURL}/__fleet-storage`, { method: "POST" })).status, 404);
 const wasm = "AGFzbQEAAAABBwFgAn9/AX8DAgEABwcBA2FkZAAACgkBBwAgACABags=";
 await publish(pricing, {
   label: "WASM pricing",
   source: 'import math from "./add.wasm"; export default { fetch() { return Response.json({ price: new WebAssembly.Instance(math).exports.add(100, 20) }); } };',
   wasm: { "add.wasm": wasm },
 });
-await call(endpoint(pricing), { token: state.token, status: 403 });
-
 let rpcId = 1;
-async function mcp(method, params, token = state.token) {
-  const reply = await call("/mcp", { method: "POST", token, data: { jsonrpc: "2.0", id: rpcId++, method, params } });
+async function mcp(method, params) {
+  const reply = await call("/mcp", { method: "POST", data: { jsonrpc: "2.0", id: rpcId++, method, params } });
   assert(!reply.error && !reply.result?.isError, JSON.stringify(reply));
   return reply.result;
 }
 async function tool(name, args) {
-  const reply = await mcp("tools/call", { name, arguments: { app: state.name, ...args } });
+  const reply = await mcp("tools/call", { name, arguments: args });
   return JSON.parse(reply.content[0].text);
 }
 assert.equal((await mcp("initialize", { protocolVersion: "2025-06-18" })).protocolVersion, "2025-06-18");
 assert((await mcp("tools/list", {})).tools.some(({ name }) => name === "deploy_app"));
-await tool("create_resource", { name: "orders", kind: "sqlite" });
-await tool("create_resource", { name: "flags", kind: "kv" });
-await tool("bind_resource", { alias: "ORDERS", name: "orders" });
-await tool("bind_resource", { alias: "FLAGS", name: "flags" });
-await tool("bind_service", { alias: "PRICING", target: pricing.name });
-await tool("write_file", { path: "lib/message.mjs", content: 'export const greeting = "from a separate module";' });
-await tool("write_file", { path: "public/hello.html", content: "<h1>celld-test</h1>" });
+const state = await tool("create_app", { name: `storage-${suffix}` });
+assert.deepEqual(state, { name: `storage-${suffix}` });
+const stateTool = (name, args) => tool(name, { app: state.name, ...args });
+await stateTool("create_resource", { name: "orders", kind: "sqlite" });
+await stateTool("create_resource", { name: "flags", kind: "kv" });
+await stateTool("bind_resource", { alias: "ORDERS", name: "orders" });
+await stateTool("bind_resource", { alias: "FLAGS", name: "flags" });
+await stateTool("bind_service", { alias: "PRICING", target: pricing.name });
+await stateTool("write_file", { path: "lib/message.mjs", content: 'export const greeting = "from a separate module";' });
+await stateTool("write_file", { path: "public/hello.html", content: "<h1>celld-test</h1>" });
 const source = `
 import { DurableObject } from "cloudflare:workers";
 import { greeting } from "./lib/message.mjs";
@@ -126,23 +128,23 @@ export default {
   async scheduled(event, env) { await env.KV.put("cron", event.cron); },
   workflowStep(name, value) { return name === "double" ? value * 2 : value + 2; },
 };`;
-await tool("write_file", { path: "worker.mjs", content: source });
-const first = await tool("deploy_app", { label: "MCP draft" });
+await stateTool("write_file", { path: "worker.mjs", content: source });
+const first = await stateTool("deploy_app", { label: "MCP draft" });
 assert.deepEqual(await result(state, "node-c", "/price"), { price: 120 });
 assert.equal((await invoke(state, "node-b", "/hello.html")).body, "<h1>celld-test</h1>");
 assert.deepEqual(await result(state, "node-a", "/write"), { n: 1 });
 const writes = await Promise.all(peers.map((node) => result(state, node, "/write")));
 assert.deepEqual(writes.map(({ n }) => n).sort((a, b) => a - b), [2, 3, 4]);
-assert.deepEqual((await tool("inspect_resource", { name: "orders", table: "totals" })).rows, [{ id: 1, n: 4 }]);
-assert.deepEqual((await tool("inspect_resource", { name: "flags" })).entries, [["key", "from a separate module"]]);
+assert.deepEqual((await stateTool("inspect_resource", { name: "orders", table: "totals" })).rows, [{ id: 1, n: 4 }]);
+assert.deepEqual((await stateTool("inspect_resource", { name: "flags" })).entries, [["key", "from a separate module"]]);
 assert.deepEqual(await result(state, "node-b", "/"), { flag: "from a separate module", blob: "from a separate module" });
 assert.deepEqual(await result(state, "node-a", "/object"), { n: 1 });
 assert.deepEqual(await result(state, "node-c", "/object"), { n: 2 });
-const { project } = await tool("read_project", {});
+const { project } = await stateTool("read_project", {});
 await publish(state, { ...project, label: "Second revision", files: { ...project.files, "worker.mjs": source + "\n// revision two" } });
-await call(`${endpoint(state)}/${first.id}/rollback`, { method: "POST", token: state.token, status: 201 });
+await call(`${endpoint(state)}/${first.id}/rollback`, { method: "POST", status: 201 });
 assert.deepEqual(await result(state, "node-b", "/"), { flag: "from a separate module", blob: "from a separate module" });
-console.log("Passed scoped deployment, MCP, static assets, WASM service calls, durable objects, and concurrent writes from three peers.");
+console.log("Passed token-free deployment, MCP, static assets, WASM service calls, durable objects, and concurrent writes from three peers.");
 
 if (process.argv.includes("--background")) {
   await publish(state, { ...project, label: "Background jobs", crons: ["* * * * *"] });

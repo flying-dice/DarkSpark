@@ -1,0 +1,31 @@
+{
+  "name": "@darkspark-examples/object-store",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Objects (R2-style): upload, download and delete blobs.",
+  "scripts": {
+    "deploy": "bun ../../scripts/deploy.ts .",
+    "build": "bun ../../scripts/deploy.ts . --build",
+    "spec": "bun ../../scripts/spec.ts .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "hono": "^4.13.23",
+    "hono-openapi": "^1.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@darkspark/runtime": "workspace:*",
+    "typescript": "^7"
+  },
+  "darkspark": {
+    "app": "object-store",
+    "specs": [
+      {
+        "name": "api",
+        "file": "openapi.json"
+      }
+    ]
+  }
+}
